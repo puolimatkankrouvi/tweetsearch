@@ -1,6 +1,7 @@
 /** @type {import('ts-jest').JestConfigWithTsJest} */
-module.exports = {
+export default {
   verbose: true,
   preset: 'ts-jest',
   testEnvironment: 'node',
+  testPathIgnorePatterns: ["/node_modules/", "/server/build/"]
 };
