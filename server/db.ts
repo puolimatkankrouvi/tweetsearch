@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import os from "os";
 import InMemoryDatabaseAccessor from "./inMemoryDatabaseAccessor";
 import { createCatsTweetSearch, createTestTweetSearch } from "./tests/testData";
+import { inTestEnvironment } from "./environmentUtils";
 
 const inMemoryDatabaseAccessor = new InMemoryDatabaseAccessor();
 
@@ -58,10 +59,6 @@ const clearInMemoryDatabase = async () => {
         await collections[collectionKey].deleteMany({});
     }
 };
-
-function inTestEnvironment() {
-    return process.env.NODE_ENV === "test";
-}
 
 export default {
     connect,

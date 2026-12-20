@@ -1,6 +1,7 @@
+import { inProdEnvironment } from "./environmentUtils";
 import setupDotenv from "./setupDotenv";
 setupDotenv();
-if (process.env.NODE_ENV === "production")
+if (inProdEnvironment())
 {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const applicationInsights = require("applicationinsights");
@@ -38,6 +39,10 @@ app.use(express.static(path.resolve(__dirname, "../../react-ui/build")));
 app.use(express.urlencoded({extended: false, limit: "1000mb"}));
 app.use(express.json({limit: "1000mb"}));
 
+if (inProdEnvironment()) {
+    app.set("trust proxy", 1);
+}
+
 // Rate limit
 const limiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
@@ -51,7 +56,7 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 app.get("/api/search", async (req, res, next) => {
-    if (process.env.NODE_ENV === "production") {
+    if (inProdEnvironment()) {
         res.statusCode = 403;
         res.send("Forbidden");
         return;
