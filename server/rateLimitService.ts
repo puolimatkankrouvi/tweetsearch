@@ -14,18 +14,14 @@ class RateLimitService implements Store {
             const existingRateLimitEntry = await RateLimitEntryModel.findOne({ key: key }).exec();
 
             if (!existingRateLimitEntry) {
-                const newRateLimitEntry = new RateLimitEntryModel({
-                    key: key,
-                    total_hits: 1,
-                    reset_time_utc: this.getResetTime(),
-                });
-                
-                const rateLimitEntry = await newRateLimitEntry.save();
+                return this.createRateLimitEntry(key);
+            }
 
-                return {
-                    totalHits: rateLimitEntry.total_hits,
-                    resetTime: rateLimitEntry.reset_time_utc,
-                }
+            const now = new Date();
+            if (now > existingRateLimitEntry.reset_time_utc) {
+                await existingRateLimitEntry.deleteOne();
+
+                return this.createRateLimitEntry(key);
             }
 
             const newTotalHits = existingRateLimitEntry.total_hits + 1;
@@ -78,8 +74,23 @@ class RateLimitService implements Store {
     }
 
     private getResetTime(): Date {
-        // 24 hours from now.
-        return new Date(Date.now() + 24 * 60 * 60 * 1000);
+        // 15 minutes from now.
+        return new Date(Date.now() + 15 * 60 * 1000);
+    }
+
+    private async createRateLimitEntry(key: string): Promise<IncrementResponse> {
+        const newRateLimitEntry = new RateLimitEntryModel({
+            key: key,
+            total_hits: 1,
+            reset_time_utc: this.getResetTime(),
+        });
+
+        const rateLimitEntry = await newRateLimitEntry.save();
+
+        return {
+            totalHits: rateLimitEntry.total_hits,
+            resetTime: rateLimitEntry.reset_time_utc,
+        };
     }
 }
 
