@@ -1,6 +1,7 @@
+import { inProdEnvironment } from "./environmentUtils";
 import setupDotenv from "./setupDotenv";
 setupDotenv();
-if (process.env.NODE_ENV === "production")
+if (inProdEnvironment())
 {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const applicationInsights = require("applicationinsights");
@@ -51,7 +52,7 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 app.get("/api/search", async (req, res, next) => {
-    if (process.env.NODE_ENV === "production") {
+    if (inProdEnvironment()) {
         res.statusCode = 403;
         res.send("Forbidden");
         return;
