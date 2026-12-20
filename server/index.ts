@@ -31,6 +31,12 @@ app.use(helmet({
     }
 }));
 
+// Priority to serve any static files
+app.use(express.static(path.resolve(__dirname, "../../react-ui/build")));
+
+// Body parser
+app.use(express.urlencoded({extended: false, limit: "1000mb"}));
+app.use(express.json({limit: "1000mb"}));
 
 // Rate limit
 const limiter = rateLimit({
@@ -40,16 +46,9 @@ const limiter = rateLimit({
 	legacyHeaders: false,
 	ipv6Subnet: 56,
     store: new RateLimitService(),
-    // Add rate limit to index.html only.
-    skip: (req) => req.path !== "/" && !req.path.endsWith(".html")
 });
 
-// Priority to serve any static files
-app.use(limiter, express.static(path.resolve(__dirname, "../../react-ui/build")));
-
-// Body parser
-app.use(express.urlencoded({extended: false, limit: "1000mb"}));
-app.use(express.json({limit: "1000mb"}));
+app.use("/api", limiter);
 
 app.get("/api/search", async (req, res, next) => {
     if (process.env.NODE_ENV === "production") {
