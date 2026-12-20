@@ -6,7 +6,7 @@ import { createCatsTweetSearch, createTestTweetSearch } from "./tests/testData";
 const inMemoryDatabaseAccessor = new InMemoryDatabaseAccessor();
 
 const connectInMemoryDatabase = async () => {
-    
+
     const inMemoryDatabase = await inMemoryDatabaseAccessor.getOrCreateInMemoryDatabase();
     const inMemoryDatabaseConnectionString = inMemoryDatabase.getUri();
     await mongoose.connect(inMemoryDatabaseConnectionString, {            
@@ -20,6 +20,10 @@ const connectInMemoryDatabase = async () => {
 }
 
 const connectNormalDatabase = async () => {
+    if (mongoose.connection.readyState === 1) {
+        return;
+    }
+
     const connectionString = process.env.CONNECTION_STRING || "";
     await mongoose.connect(connectionString);
 }
