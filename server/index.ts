@@ -18,6 +18,8 @@ import RateLimitService from "./rateLimitService";
 
 const app = express();
 
+app.set("trust proxy", 2);
+
 const allowedTwitterImageUrls: ReadonlyArray<string> = ["twimg.com", "*.twimg.com"];
 app.use(helmet({
     contentSecurityPolicy: {
@@ -39,9 +41,6 @@ app.use(express.static(path.resolve(__dirname, "../../react-ui/build")));
 app.use(express.urlencoded({extended: false, limit: "1000mb"}));
 app.use(express.json({limit: "1000mb"}));
 
-if (inProdEnvironment()) {
-    app.set("trust proxy", 1);
-}
 
 // Rate limit
 const limiter = rateLimit({
