@@ -5,26 +5,38 @@ import { createCatsTweetSearch, createTestTweetSearch } from "./tests/testData";
 
 const inMemoryDatabaseAccessor = new InMemoryDatabaseAccessor();
 
+const connectInMemoryDatabase = async () => {
+
+    const inMemoryDatabase = await inMemoryDatabaseAccessor.getOrCreateInMemoryDatabase();
+    const inMemoryDatabaseConnectionString = inMemoryDatabase.getUri();
+    await mongoose.connect(inMemoryDatabaseConnectionString, {            
+        /*
+            Fixes a problem with mongoose version 9.10.x and above
+            During the connection handshake, the MongoDB driver sends a metadata document to the server describing the client. The server rejects the handshake because the driver sub-document is missing.
+            Passing the real os module in bypasses that lookup, so the metadata gets built correctly.
+        */
+        runtimeAdapters: { os },
+    });
+}
+
+const connectNormalDatabase = async () => {
+    if (mongoose.connection.readyState === 1) {
+        return;
+    }
+
+    const connectionString = process.env.CONNECTION_STRING || "";
+    await mongoose.connect(connectionString);
+}
+
 const connect = async () => {
     mongoose.set("strictQuery", true);
 
     if (inTestEnvironment()) {
-        const inMemoryDatabase = await inMemoryDatabaseAccessor.getOrCreateInMemoryDatabase();
-        const inMemoryDatabaseConnectionString = inMemoryDatabase.getUri();
-        await mongoose.connect(inMemoryDatabaseConnectionString, {            
-            /*
-                Fixes a problem with mongoose version 9.10.x and above
-                During the connection handshake, the MongoDB driver sends a metadata document to the server describing the client. The server rejects the handshake because the driver sub-document is missing.
-                Passing the real os module in bypasses that lookup, so the metadata gets built correctly.
-            */
-            runtimeAdapters: { os },
-        });
-        
+        await connectInMemoryDatabase();
         return;
     }
     
-    const connectionString = process.env.CONNECTION_STRING || "";
-    await mongoose.connect(connectionString);
+    await connectNormalDatabase();
 };
 
 const closeInMemoryDatabase = async () => {
