@@ -20,4 +20,4 @@ TODO:
 - [ ] Maybe migrate from redux to zustand
 - [x] Fix tests only work with mongoose 9.9.x
 - [x] Fix .env file with tests
-- [ ] Moved rate limiting from / to api routes. Then only api calls use database and the html page loads faster.
+- [x] Moved rate limiting from / to api routes. Then only api calls use database and the html page loads faster.
