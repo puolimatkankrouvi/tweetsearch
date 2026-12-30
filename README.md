@@ -17,7 +17,8 @@ TODO:
 - [ ] primereact 11 update
 - [ ] Use modern Azure login in workflow (like OpenID Connect)
 - [x] Depricated redux connect
-- [ ] Maybe migrate from redux to zustand
 - [x] Fix tests only work with mongoose 9.9.x
 - [x] Fix .env file with tests
 - [x] Moved rate limiting from / to api routes. Then only api calls use database and the html page loads faster.
+- [] Split store and reducers to different files.
+- [] Perhaps replace redux with context and hooks.
