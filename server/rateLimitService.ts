@@ -19,9 +19,15 @@ class RateLimitService implements Store {
 
             const now = new Date();
             if (now > existingRateLimitEntry.reset_time_utc) {
-                await existingRateLimitEntry.deleteOne();
+                await existingRateLimitEntry.updateOne({
+                    total_hits: 1,
+                    reset_time_utc: this.getResetTime(),
+                });
 
-                return this.createRateLimitEntry(key);
+                return {
+                    totalHits: existingRateLimitEntry.total_hits,
+                    resetTime: existingRateLimitEntry.reset_time_utc
+                }
             }
 
             const newTotalHits = existingRateLimitEntry.total_hits + 1;
