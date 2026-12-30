@@ -13,7 +13,7 @@ import * as tweetService from "./tweetService";
 import path from 'path';
 import helmet from "helmet";
 import { search } from "./search";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import RateLimitService from "./rateLimitService";
 
 const app = express();
