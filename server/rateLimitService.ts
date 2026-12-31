@@ -1,6 +1,7 @@
 import type {
     Store,
-    IncrementResponse
+    IncrementResponse,
+    Options
 } from "express-rate-limit"
 
 import db from "./db";
@@ -8,6 +9,13 @@ import { IRateLimitEntry, RateLimitEntryModel } from "./models/rateLimitEntry";
 
 class RateLimitService implements Store {
     #defaultTotalHits: number = 1;
+
+    // Default to 15 minutes from now.
+    #windowMs: number = 15 * 60 * 1000;
+
+    init(options: Options) {
+        this.#windowMs = options.windowMs;
+    }
 
     async increment(key: string): Promise<IncrementResponse> {
         try {
@@ -68,8 +76,7 @@ class RateLimitService implements Store {
     }
 
     private getResetTime(): Date {
-        // 15 minutes from now.
-        return new Date(Date.now() + 15 * 60 * 1000);
+        return new Date(Date.now() + this.#windowMs);
     }
 
     private async createRateLimitEntry(key: string): Promise<IncrementResponse> {
