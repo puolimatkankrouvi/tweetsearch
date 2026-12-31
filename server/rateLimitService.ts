@@ -62,7 +62,7 @@ class RateLimitService implements Store {
    
     private getDefaultIncrementResponse(): IncrementResponse {
         return {
-            totalHits: 1,
+            totalHits: this.#defaultTotalHits,
             resetTime: this.getResetTime(),
         };
     }
