@@ -1,12 +1,22 @@
 import type {
     Store,
-    IncrementResponse
+    IncrementResponse,
+    Options
 } from "express-rate-limit"
 
 import db from "./db";
-import { RateLimitEntryModel } from "./models/rateLimitEntry";
+import { IRateLimitEntry, RateLimitEntryModel } from "./models/rateLimitEntry";
 
 class RateLimitService implements Store {
+    #defaultTotalHits: number = 1;
+
+    // Default to 15 minutes from now.
+    #windowMs: number = 15 * 60 * 1000;
+
+    init(options: Options) {
+        this.#windowMs = options.windowMs;
+    }
+
     async increment(key: string): Promise<IncrementResponse> {
         try {
             await db.connect();
@@ -19,20 +29,10 @@ class RateLimitService implements Store {
 
             const now = new Date();
             if (now > existingRateLimitEntry.reset_time_utc) {
-                await existingRateLimitEntry.deleteOne();
-
-                return this.createRateLimitEntry(key);
+                return this.resetRateLimitEntryAfterExpiration(existingRateLimitEntry);
             }
 
-            const newTotalHits = existingRateLimitEntry.total_hits + 1;
-            await existingRateLimitEntry.updateOne({
-                total_hits: newTotalHits,
-            });
-
-            return {
-                totalHits: newTotalHits,
-                resetTime: existingRateLimitEntry.reset_time_utc,
-            }
+            return this.incrementRateLimitEntry(existingRateLimitEntry);
         } catch {
             return this.getDefaultIncrementResponse();
         }
@@ -48,9 +48,11 @@ class RateLimitService implements Store {
             }
 
             const newTotalHits = existingRateLimitEntry.total_hits - 1;
-            await existingRateLimitEntry.updateOne({
-                total_hits: newTotalHits,
-            });
+            if (newTotalHits > 0) {       
+                await existingRateLimitEntry.updateOne({
+                    total_hits: newTotalHits,
+                });
+            }
         } catch {
             return;
         }
@@ -68,29 +70,56 @@ class RateLimitService implements Store {
    
     private getDefaultIncrementResponse(): IncrementResponse {
         return {
-            totalHits: 1,
+            totalHits: this.#defaultTotalHits,
             resetTime: this.getResetTime(),
         };
     }
 
     private getResetTime(): Date {
-        // 15 minutes from now.
-        return new Date(Date.now() + 15 * 60 * 1000);
+        return new Date(Date.now() + this.#windowMs);
     }
 
     private async createRateLimitEntry(key: string): Promise<IncrementResponse> {
+        const resetTime = this.getResetTime();
+
         const newRateLimitEntry = new RateLimitEntryModel({
             key: key,
-            total_hits: 1,
-            reset_time_utc: this.getResetTime(),
+            total_hits: this.#defaultTotalHits,
+            reset_time_utc: resetTime,
         });
 
-        const rateLimitEntry = await newRateLimitEntry.save();
+        await newRateLimitEntry.save();
 
         return {
-            totalHits: rateLimitEntry.total_hits,
-            resetTime: rateLimitEntry.reset_time_utc,
+            totalHits: this.#defaultTotalHits,
+            resetTime,
         };
+    }
+
+    private async resetRateLimitEntryAfterExpiration(existingRateLimitEntry: IRateLimitEntry): Promise<IncrementResponse> {
+        const resetTime = this.getResetTime();
+
+        await existingRateLimitEntry.updateOne({
+                total_hits: this.#defaultTotalHits,
+                reset_time_utc: resetTime,
+        });
+
+        return {
+            totalHits: this.#defaultTotalHits,
+            resetTime
+        }
+    }
+
+    private async incrementRateLimitEntry(existingRateLimitEntry: IRateLimitEntry): Promise<IncrementResponse> {
+        const newTotalHits = existingRateLimitEntry.total_hits + 1;
+        await existingRateLimitEntry.updateOne({
+            total_hits: newTotalHits,
+        });
+
+        return {
+            totalHits: newTotalHits,
+            resetTime: existingRateLimitEntry.reset_time_utc,
+        }
     }
 }
 
