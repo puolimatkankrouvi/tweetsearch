@@ -16,7 +16,6 @@
     "@reduxjs/toolkit": "2.17.0",
     "@vitejs/plugin-react": "6.4.0",
     "axios": "1.23.0",
-    "classnames": "2.5.1",
     "primeflex": "4.0.0",
     "primeicons": "8.1.0",
     "primereact": "10.9.9",
