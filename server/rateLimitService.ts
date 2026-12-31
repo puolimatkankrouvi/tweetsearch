@@ -4,7 +4,7 @@ import type {
 } from "express-rate-limit"
 
 import db from "./db";
-import { RateLimitEntryModel } from "./models/rateLimitEntry";
+import { IRateLimitEntry, RateLimitEntryModel } from "./models/rateLimitEntry";
 
 class RateLimitService implements Store {
     #defaultTotalHits: number = 1;
@@ -21,28 +21,10 @@ class RateLimitService implements Store {
 
             const now = new Date();
             if (now > existingRateLimitEntry.reset_time_utc) {
-                const resetTime = this.getResetTime();
-
-                await existingRateLimitEntry.updateOne({
-                    total_hits: this.#defaultTotalHits,
-                    reset_time_utc: resetTime,
-                });
-
-                return {
-                    totalHits: this.#defaultTotalHits,
-                    resetTime
-                }
+                return this.resetRateLimitEntryAfterExpiration(existingRateLimitEntry);
             }
 
-            const newTotalHits = existingRateLimitEntry.total_hits + 1;
-            await existingRateLimitEntry.updateOne({
-                total_hits: newTotalHits,
-            });
-
-            return {
-                totalHits: newTotalHits,
-                resetTime: existingRateLimitEntry.reset_time_utc,
-            }
+            return this.incrementRateLimitEntry(existingRateLimitEntry);
         } catch {
             return this.getDefaultIncrementResponse();
         }
@@ -58,9 +40,11 @@ class RateLimitService implements Store {
             }
 
             const newTotalHits = existingRateLimitEntry.total_hits - 1;
-            await existingRateLimitEntry.updateOne({
-                total_hits: newTotalHits,
-            });
+            if (newTotalHits > 0) {       
+                await existingRateLimitEntry.updateOne({
+                    total_hits: newTotalHits,
+                });
+            }
         } catch {
             return;
         }
@@ -103,6 +87,32 @@ class RateLimitService implements Store {
             totalHits: this.#defaultTotalHits,
             resetTime,
         };
+    }
+
+    private async resetRateLimitEntryAfterExpiration(existingRateLimitEntry: IRateLimitEntry): Promise<IncrementResponse> {
+        const resetTime = this.getResetTime();
+
+        await existingRateLimitEntry.updateOne({
+                total_hits: this.#defaultTotalHits,
+                reset_time_utc: resetTime,
+        });
+
+        return {
+            totalHits: this.#defaultTotalHits,
+            resetTime
+        }
+    }
+
+    private async incrementRateLimitEntry(existingRateLimitEntry: IRateLimitEntry): Promise<IncrementResponse> {
+        const newTotalHits = existingRateLimitEntry.total_hits + 1;
+        await existingRateLimitEntry.updateOne({
+            total_hits: newTotalHits,
+        });
+
+        return {
+            totalHits: newTotalHits,
+            resetTime: existingRateLimitEntry.reset_time_utc,
+        }
     }
 }
 
