@@ -7,6 +7,8 @@ import db from "./db";
 import { RateLimitEntryModel } from "./models/rateLimitEntry";
 
 class RateLimitService implements Store {
+    #defaultTotalHits: number = 1;
+
     async increment(key: string): Promise<IncrementResponse> {
         try {
             await db.connect();
@@ -19,14 +21,16 @@ class RateLimitService implements Store {
 
             const now = new Date();
             if (now > existingRateLimitEntry.reset_time_utc) {
+                const resetTime = this.getResetTime();
+
                 await existingRateLimitEntry.updateOne({
-                    total_hits: 1,
-                    reset_time_utc: this.getResetTime(),
+                    total_hits: this.#defaultTotalHits,
+                    reset_time_utc: resetTime,
                 });
 
                 return {
-                    totalHits: existingRateLimitEntry.total_hits,
-                    resetTime: existingRateLimitEntry.reset_time_utc
+                    totalHits: this.#defaultTotalHits,
+                    resetTime
                 }
             }
 
@@ -85,17 +89,19 @@ class RateLimitService implements Store {
     }
 
     private async createRateLimitEntry(key: string): Promise<IncrementResponse> {
+        const resetTime = this.getResetTime();
+
         const newRateLimitEntry = new RateLimitEntryModel({
             key: key,
-            total_hits: 1,
-            reset_time_utc: this.getResetTime(),
+            total_hits: this.#defaultTotalHits,
+            reset_time_utc: resetTime,
         });
 
-        const rateLimitEntry = await newRateLimitEntry.save();
+        await newRateLimitEntry.save();
 
         return {
-            totalHits: rateLimitEntry.total_hits,
-            resetTime: rateLimitEntry.reset_time_utc,
+            totalHits: this.#defaultTotalHits,
+            resetTime,
         };
     }
 }
