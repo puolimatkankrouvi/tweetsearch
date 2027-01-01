@@ -20,7 +20,7 @@
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
     "mongo-sanitize": "1.1.0",
-    "mongoose": "9.13.7",
+    "mongoose": "9.14.1",
     "simple-oauth2": "5.1.0"
   },
   "repository": {
@@ -40,7 +40,7 @@
     "@types/mongo-sanitize": "1.0.3",
     "@types/node": "24.19.2",
     "@types/simple-oauth2": "5.0.8",
-    "typescript-eslint": "8.77.0",
+    "typescript-eslint": "8.79.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
     "jest": "30.5.2",   
